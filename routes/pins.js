@@ -1,0 +1,212 @@
+const path = require('path');
+const fs = require('fs');
+const express = require('express');
+const multer = require('multer');
+const { pool } = require('../config/db');
+const { requireAuth } = require('../middleware/auth');
+const { indexPinInTrie, removePinFromTrie } = require('../services/dsSync');
+
+const router = express.Router();
+
+const UPLOAD_DIR = path.join(__dirname, '..', 'public', 'uploads');
+if (!fs.existsSync(UPLOAD_DIR)) {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, UPLOAD_DIR),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const uniqueName = `pin_${Date.now()}_${Math.round(Math.random() * 1e6)}${ext}`;
+    cb(null, uniqueName);
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 8 * 1024 * 1024 }, // 8 MB max
+  fileFilter: (req, file, cb) => {
+    const allowed = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (!allowed.includes(ext)) {
+      return cb(new Error('Only PNG, JPG, JPEG, WEBP, and GIF images are allowed.'));
+    }
+    cb(null, true);
+  }
+});
+
+/**
+ * POST /api/pins
+ * Creates a new pin with an uploaded image stored in /public/uploads/.
+ */
+router.post('/', requireAuth, (req, res) => {
+  upload.single('image')(req, res, async (uploadErr) => {
+    if (uploadErr) {
+      return res.status(400).json({ error: uploadErr.message || 'Image upload failed.' });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ error: 'Please select an image file to upload.' });
+    }
+
+    try {
+      const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+      const description =
+        typeof req.body.description === 'string' ? req.body.description.trim() : '';
+      const tags = typeof req.body.tags === 'string' ? req.body.tags.trim() : '';
+
+      if (!title || title.length > 150) {
+        fs.unlink(req.file.path, () => {});
+        return res.status(400).json({ error: 'Title is required (max 150 characters).' });
+      }
+
+      const imagePath = `/uploads/${req.file.filename}`;
+
+      const [result] = await pool.query(
+        'INSERT INTO pins (user_id, title, description, image_path, tags) VALUES (?, ?, ?, ?, ?)',
+        [req.user.id, title, description || null, imagePath, tags || null]
+      );
+
+      const [rows] = await pool.query(
+        `SELECT p.*, u.username, u.avatar AS user_avatar
+         FROM pins p
+         JOIN users u ON p.user_id = u.id
+         WHERE p.id = ?`,
+        [result.insertId]
+      );
+
+      indexPinInTrie(rows[0]);
+
+      return res.status(201).json({
+        message: 'Pin created successfully.',
+        pin: rows[0]
+      });
+    } catch (err) {
+      fs.unlink(req.file.path, () => {});
+      console.error('Create pin error:', err);
+      return res.status(500).json({ error: 'Unable to create pin.' });
+    }
+  });
+});
+
+/**
+ * GET /api/pins/:id
+ * Fetches full details for a single pin, including whether the current user liked it.
+ */
+router.get('/:id', requireAuth, async (req, res) => {
+  try {
+    const pinId = Number.parseInt(req.params.id, 10);
+    if (!Number.isInteger(pinId) || pinId <= 0) {
+      return res.status(400).json({ error: 'Invalid pin ID.' });
+    }
+
+    const [rows] = await pool.query(
+      `SELECT p.*, u.username, u.avatar AS user_avatar,
+              EXISTS(SELECT 1 FROM likes l WHERE l.pin_id = p.id AND l.user_id = ?) AS is_liked
+       FROM pins p
+       JOIN users u ON p.user_id = u.id
+       WHERE p.id = ?`,
+      [req.user.id, pinId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Pin not found.' });
+    }
+
+    const pin = rows[0];
+    pin.is_liked = Boolean(pin.is_liked);
+    pin.is_owner = pin.user_id === req.user.id;
+
+    return res.status(200).json({ pin });
+  } catch (err) {
+    console.error('Get pin error:', err);
+    return res.status(500).json({ error: 'Unable to load pin details.' });
+  }
+});
+
+/**
+ * POST /api/pins/:id/like
+ * Toggles like status for a pin inside a MySQL transaction.
+ */
+router.post('/:id/like', requireAuth, async (req, res) => {
+  const pinId = Number.parseInt(req.params.id, 10);
+  if (!Number.isInteger(pinId) || pinId <= 0) {
+    return res.status(400).json({ error: 'Invalid pin ID.' });
+  }
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    const [pinRows] = await connection.query('SELECT id, likes_count FROM pins WHERE id = ? FOR UPDATE', [pinId]);
+    if (pinRows.length === 0) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'Pin not found.' });
+    }
+
+    const [likeRows] = await connection.query(
+      'SELECT 1 FROM likes WHERE user_id = ? AND pin_id = ?',
+      [req.user.id, pinId]
+    );
+
+    let liked;
+    if (likeRows.length > 0) {
+      await connection.query('DELETE FROM likes WHERE user_id = ? AND pin_id = ?', [req.user.id, pinId]);
+      await connection.query('UPDATE pins SET likes_count = GREATEST(likes_count - 1, 0) WHERE id = ?', [pinId]);
+      liked = false;
+    } else {
+      await connection.query('INSERT INTO likes (user_id, pin_id) VALUES (?, ?)', [req.user.id, pinId]);
+      await connection.query('UPDATE pins SET likes_count = likes_count + 1 WHERE id = ?', [pinId]);
+      liked = true;
+    }
+
+    const [updated] = await connection.query('SELECT likes_count FROM pins WHERE id = ?', [pinId]);
+    await connection.commit();
+
+    return res.status(200).json({
+      liked,
+      likes_count: updated[0].likes_count
+    });
+  } catch (err) {
+    await connection.rollback();
+    console.error('Toggle like error:', err);
+    return res.status(500).json({ error: 'Unable to update like.' });
+  } finally {
+    connection.release();
+  }
+});
+
+/**
+ * DELETE /api/pins/:id
+ * Deletes a pin if the authenticated user is the owner.
+ */
+router.delete('/:id', requireAuth, async (req, res) => {
+  try {
+    const pinId = Number.parseInt(req.params.id, 10);
+    if (!Number.isInteger(pinId) || pinId <= 0) {
+      return res.status(400).json({ error: 'Invalid pin ID.' });
+    }
+
+    const [rows] = await pool.query('SELECT id, user_id, title, tags, image_path FROM pins WHERE id = ?', [pinId]);
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Pin not found.' });
+    }
+
+    if (rows[0].user_id !== req.user.id) {
+      return res.status(403).json({ error: 'You are not authorized to delete this pin.' });
+    }
+
+    await pool.query('DELETE FROM pins WHERE id = ?', [pinId]);
+    removePinFromTrie(rows[0]);
+
+    const fullImagePath = path.join(__dirname, '..', 'public', rows[0].image_path);
+    fs.unlink(fullImagePath, () => {});
+
+    return res.status(200).json({ message: 'Pin deleted successfully.' });
+  } catch (err) {
+    console.error('Delete pin error:', err);
+    return res.status(500).json({ error: 'Unable to delete pin.' });
+  }
+});
+
+module.exports = router;

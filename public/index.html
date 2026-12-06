@@ -35,20 +35,20 @@
           <span>Explore</span>
         </a>
 
-        <a href="/create.html" class="nav-item" title="Create Pin">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-          <span>Create</span>
-        </a>
-
         <a href="/notifications.html" class="nav-item" title="Notifications">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
             <path d="M13.73 21a2 2 0 0 1-3.46 0" />
           </svg>
           <span>Alerts</span>
+        </a>
+
+        <a href="/create.html" class="nav-item nav-item--create" title="Create Pin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span>Create</span>
         </a>
 
         <a href="/messages.html" class="nav-item" title="Messages">
@@ -156,22 +156,6 @@
 
       <!-- Main Feed Content -->
       <main class="content-area" style="gap: 18px;">
-        <div class="feed-toolbar glass-panel">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-weight: 700; font-size: 1rem;">Home Feed</span>
-            <span class="section-badge">MaxHeap Ranked</span>
-          </div>
-
-          <div style="display: flex; align-items: center; gap: 16px;">
-            <label class="ds-toggle-label" title="Show MaxHeap priority scores on each pin">
-              <input type="checkbox" id="dsModeToggle" class="ds-checkbox" hidden />
-              <span class="ds-switch"></span>
-              <span>DS Mode</span>
-            </label>
-            <a href="/create.html" class="btn-pill btn-pill--red" style="text-decoration: none;">+ Create Pin</a>
-          </div>
-        </div>
-
         <div id="feedContainer" class="masonry-grid"></div>
 
         <section id="emptyFeedState" class="empty-state-card glass-panel" style="display: none;">

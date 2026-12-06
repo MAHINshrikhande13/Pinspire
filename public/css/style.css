@@ -389,6 +389,27 @@ body {
   stroke-width: 2;
 }
 
+.nav-item--create {
+  background: linear-gradient(135deg, #FF1A3C 0%, var(--primary-red) 100%);
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 18px var(--primary-red-glow);
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.nav-item--create span {
+  display: none;
+}
+
+.nav-item--create:hover {
+  background: linear-gradient(135deg, #FF2E4D 0%, var(--primary-red-hover) 100%);
+  transform: scale(1.06);
+}
+
 .dslab-pill {
   width: 100%;
   padding: 12px 6px;
@@ -1752,6 +1773,12 @@ body {
   .nav-item {
     padding: 7px 6px;
     min-width: 38px;
+  }
+
+  .nav-item--create {
+    width: 42px;
+    height: 42px;
+    padding: 0;
   }
 
   .nav-item svg {

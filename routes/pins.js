@@ -179,6 +179,84 @@ router.post('/:id/like', requireAuth, async (req, res) => {
 });
 
 /**
+ * PATCH /api/pins/:id
+ * Updates a pin's title, description, tags, and optional image if the user is the owner.
+ */
+router.patch('/:id', requireAuth, (req, res) => {
+  upload.single('image')(req, res, async (uploadErr) => {
+    if (uploadErr) {
+      return res.status(400).json({ error: uploadErr.message || 'Image upload failed.' });
+    }
+
+    const pinId = Number.parseInt(req.params.id, 10);
+    if (!Number.isInteger(pinId) || pinId <= 0) {
+      if (req.file) fs.unlink(req.file.path, () => {});
+      return res.status(400).json({ error: 'Invalid pin ID.' });
+    }
+
+    try {
+      const { rows: existingRows } = await pool.query(
+        'SELECT id, user_id, title, description, tags, image_path FROM pins WHERE id = $1',
+        [pinId]
+      );
+      if (existingRows.length === 0) {
+        if (req.file) fs.unlink(req.file.path, () => {});
+        return res.status(404).json({ error: 'Pin not found.' });
+      }
+
+      const oldPin = existingRows[0];
+      if (oldPin.user_id !== req.user.id) {
+        if (req.file) fs.unlink(req.file.path, () => {});
+        return res.status(403).json({ error: 'You are not authorized to edit this pin.' });
+      }
+
+      const title = typeof req.body.title === 'string' ? req.body.title.trim() : oldPin.title;
+      const description =
+        typeof req.body.description === 'string' ? req.body.description.trim() : oldPin.description;
+      const tags = typeof req.body.tags === 'string' ? req.body.tags.trim() : oldPin.tags;
+
+      if (!title || title.length > 150) {
+        if (req.file) fs.unlink(req.file.path, () => {});
+        return res.status(400).json({ error: 'Title is required (max 150 characters).' });
+      }
+
+      let imagePath = oldPin.image_path;
+      if (req.file) {
+        const fileBuffer = fs.readFileSync(req.file.path);
+        const mimeType = req.file.mimetype || 'image/jpeg';
+        imagePath = `data:${mimeType};base64,${fileBuffer.toString('base64')}`;
+        fs.unlink(req.file.path, () => {});
+      }
+
+      await pool.query(
+        'UPDATE pins SET title = $1, description = $2, tags = $3, image_path = $4 WHERE id = $5',
+        [title, description || null, tags || null, imagePath, pinId]
+      );
+
+      const { rows: updatedRows } = await pool.query(
+        `SELECT p.*, u.username, u.avatar AS user_avatar
+         FROM pins p
+         JOIN users u ON p.user_id = u.id
+         WHERE p.id = $1`,
+        [pinId]
+      );
+
+      removePinFromTrie(oldPin);
+      indexPinInTrie(updatedRows[0]);
+
+      return res.status(200).json({
+        message: 'Pin updated successfully.',
+        pin: updatedRows[0]
+      });
+    } catch (err) {
+      if (req.file) fs.unlink(req.file.path, () => {});
+      console.error('Update pin error:', err);
+      return res.status(500).json({ error: 'Unable to update pin.' });
+    }
+  });
+});
+
+/**
  * DELETE /api/pins/:id
  * Deletes a pin if the authenticated user is the owner.
  */

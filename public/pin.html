@@ -97,9 +97,33 @@
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px;">
                 <button id="likeBtn" class="btn-pill btn-pill--glass">♥ <span id="likesCount">0</span></button>
                 <div style="display: flex; gap: 8px;">
+                  <button id="editPinBtn" class="btn-pill btn-pill--glass" style="display: none;">Edit</button>
                   <button id="deletePinBtn" class="btn-pill btn-pill--glass" style="display: none; color: #E60023;">Delete</button>
                 </div>
               </div>
+
+              <form id="editPinForm" style="display: none; margin-bottom: 18px; padding: 14px; border-radius: 14px; background: var(--input-bg); border: 1px solid var(--glass-border);">
+                <div class="form-group" style="margin-bottom: 10px;">
+                  <label class="form-label" for="editTitle">Title</label>
+                  <input id="editTitle" class="form-input" type="text" maxlength="150" required />
+                </div>
+                <div class="form-group" style="margin-bottom: 10px;">
+                  <label class="form-label" for="editDescription">Description</label>
+                  <textarea id="editDescription" class="form-input" rows="3"></textarea>
+                </div>
+                <div class="form-group" style="margin-bottom: 10px;">
+                  <label class="form-label" for="editTags">Tags (comma separated)</label>
+                  <input id="editTags" class="form-input" type="text" />
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                  <label class="form-label" for="editImage">Replace Image (optional)</label>
+                  <input id="editImage" class="form-input" type="file" accept="image/*" />
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <button type="submit" id="saveEditBtn" class="btn-pill btn-pill--red">Save Changes</button>
+                  <button type="button" id="cancelEditBtn" class="btn-pill btn-pill--glass">Cancel</button>
+                </div>
+              </form>
 
               <h1 id="pinTitle" style="font-size: 1.55rem; font-weight: 800; margin-bottom: 10px;">Loading...</h1>
               <p id="pinDescription" class="profile-meta" style="font-size: 0.96rem;"></p>

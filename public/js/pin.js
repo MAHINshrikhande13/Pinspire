@@ -8,7 +8,15 @@
   const pinTags = document.getElementById('pinTags');
   const likesCountEl = document.getElementById('likesCount');
   const likeBtn = document.getElementById('likeBtn');
+  const editPinBtn = document.getElementById('editPinBtn');
   const deletePinBtn = document.getElementById('deletePinBtn');
+  const editPinForm = document.getElementById('editPinForm');
+  const editTitleInput = document.getElementById('editTitle');
+  const editDescInput = document.getElementById('editDescription');
+  const editTagsInput = document.getElementById('editTags');
+  const editImageInput = document.getElementById('editImage');
+  const cancelEditBtn = document.getElementById('cancelEditBtn');
+  const saveEditBtn = document.getElementById('saveEditBtn');
   const creatorAvatar = document.getElementById('creatorAvatar');
   const creatorLink = document.getElementById('creatorLink');
   const pinStatsMeta = document.getElementById('pinStatsMeta');
@@ -55,9 +63,55 @@
     }
 
     if (pin.is_owner) {
+      editPinBtn.style.display = 'inline-block';
       deletePinBtn.style.display = 'inline-block';
+      editTitleInput.value = pin.title || '';
+      editDescInput.value = pin.description || '';
+      editTagsInput.value = pin.tags || '';
     }
   }
+
+  editPinBtn.addEventListener('click', () => {
+    const isHidden = editPinForm.style.display === 'none';
+    editPinForm.style.display = isHidden ? 'block' : 'none';
+  });
+
+  cancelEditBtn.addEventListener('click', () => {
+    editPinForm.style.display = 'none';
+  });
+
+  editPinForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData();
+    formData.append('title', editTitleInput.value.trim());
+    formData.append('description', editDescInput.value.trim());
+    formData.append('tags', editTagsInput.value.trim());
+    if (editImageInput.files[0]) {
+      formData.append('image', editImageInput.files[0]);
+    }
+
+    saveEditBtn.disabled = true;
+    saveEditBtn.textContent = 'Saving...';
+
+    try {
+      const res = await fetch(`/api/pins/${encodeURIComponent(pinId)}`, {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        body: formData
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Could not update pin.');
+        return;
+      }
+      editPinForm.style.display = 'none';
+      editImageInput.value = '';
+      await loadPin();
+    } finally {
+      saveEditBtn.disabled = false;
+      saveEditBtn.textContent = 'Save Changes';
+    }
+  });
 
   likeBtn.addEventListener('click', async () => {
     const res = await fetch(`/api/pins/${encodeURIComponent(pinId)}/like`, {

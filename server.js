@@ -50,6 +50,7 @@ async function startServer() {
     await testConnection();
     const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
     await pool.query(schemaSql);
+    await pool.query('ALTER TABLE pins ALTER COLUMN image_path TYPE TEXT;');
     await rebuildGraph();
     await rebuildBoardLists();
     await rebuildTrie();

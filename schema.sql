@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS pins (
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   title VARCHAR(150) NOT NULL,
   description TEXT DEFAULT NULL,
-  image_path VARCHAR(255) NOT NULL,
+  image_path TEXT NOT NULL,
   tags VARCHAR(255) DEFAULT NULL,
   likes_count INT NOT NULL DEFAULT 0,
   saves_count INT NOT NULL DEFAULT 0,

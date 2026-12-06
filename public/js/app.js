@@ -130,6 +130,9 @@
     img.src = pin.image_path;
     img.alt = pin.title;
     img.loading = 'lazy';
+    img.addEventListener('error', () => {
+      img.style.display = 'none';
+    });
 
     const bottomGrad = document.createElement('div');
     bottomGrad.className = 'pin-bottom-gradient';

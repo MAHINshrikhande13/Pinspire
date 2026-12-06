@@ -60,7 +60,9 @@ router.post('/', requireAuth, (req, res) => {
         return res.status(400).json({ error: 'Title is required (max 150 characters).' });
       }
 
-      const imagePath = `/uploads/${req.file.filename}`;
+      const fileBuffer = fs.readFileSync(req.file.path);
+      const mimeType = req.file.mimetype || 'image/jpeg';
+      const imagePath = `data:${mimeType};base64,${fileBuffer.toString('base64')}`;
 
       const { rows: inserted } = await pool.query(
         'INSERT INTO pins (user_id, title, description, image_path, tags) VALUES ($1, $2, $3, $4, $5) RETURNING id',

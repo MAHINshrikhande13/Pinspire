@@ -1,4 +1,5 @@
 const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 require('dotenv').config();
@@ -47,6 +48,8 @@ app.get('/api/health', async (req, res) => {
 async function startServer() {
   try {
     await testConnection();
+    const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+    await pool.query(schemaSql);
     await rebuildGraph();
     await rebuildBoardLists();
     await rebuildTrie();

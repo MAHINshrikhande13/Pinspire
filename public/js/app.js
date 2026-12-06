@@ -131,6 +131,7 @@
     img.alt = pin.title;
     img.loading = 'lazy';
     img.addEventListener('error', () => {
+      media.classList.add('is-broken');
       img.style.display = 'none';
     });
 

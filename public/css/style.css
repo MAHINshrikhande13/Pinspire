@@ -1543,7 +1543,11 @@ body {
   border-radius: var(--radius-md);
   overflow: hidden;
   cursor: pointer;
-  min-height: 190px;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.pin-media.is-broken {
+  min-height: 180px;
   background: linear-gradient(135deg, rgba(230, 0, 35, 0.22) 0%, rgba(139, 92, 246, 0.25) 100%);
 }
 
@@ -1803,11 +1807,6 @@ body {
 
   .pin-card {
     margin-bottom: 10px;
-  }
-
-  .pin-media img {
-    min-height: 165px;
-    object-fit: cover;
   }
 
   .pin-like-float {

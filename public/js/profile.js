@@ -24,6 +24,16 @@
   const createBoardForm = document.getElementById('createBoardForm');
   const boardNameInput = document.getElementById('boardNameInput');
   const boardsContainer = document.getElementById('boardsContainer');
+  const profilePinsContainer = document.getElementById('profilePinsContainer');
+  const uploadedPinsCountBadge = document.getElementById('uploadedPinsCountBadge');
+  const profileEditPinForm = document.getElementById('profileEditPinForm');
+  const profileEditPinId = document.getElementById('profileEditPinId');
+  const profileEditTitle = document.getElementById('profileEditTitle');
+  const profileEditDescription = document.getElementById('profileEditDescription');
+  const profileEditTags = document.getElementById('profileEditTags');
+  const profileEditImage = document.getElementById('profileEditImage');
+  const profileSaveEditBtn = document.getElementById('profileSaveEditBtn');
+  const profileCancelEditBtn = document.getElementById('profileCancelEditBtn');
 
   function createUserRow(user, extraSubtext, actionButton) {
     const row = document.createElement('div');
@@ -147,7 +157,151 @@
     }
 
     renderTabList();
+    renderUploadedPins(profileData.pins || [], isSelf);
     await loadBoards(user.id);
+  }
+
+  function renderUploadedPins(pins, isSelf) {
+    if (!profilePinsContainer) return;
+    profilePinsContainer.innerHTML = '';
+    if (uploadedPinsCountBadge) {
+      uploadedPinsCountBadge.textContent = `${pins.length} pin${pins.length === 1 ? '' : 's'}`;
+    }
+
+    if (!pins || pins.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-inline';
+      empty.style.gridColumn = '1 / -1';
+      empty.textContent = 'No pins uploaded yet.';
+      profilePinsContainer.appendChild(empty);
+      return;
+    }
+
+    pins.forEach((pin) => {
+      const card = document.createElement('div');
+      card.className = 'board-card';
+      card.style.padding = '12px';
+
+      const media = document.createElement('div');
+      media.className = 'pin-media';
+      media.style.marginBottom = '10px';
+      media.addEventListener('click', () => {
+        window.location.href = `/pin.html?id=${pin.id}`;
+      });
+
+      const img = document.createElement('img');
+      img.src = pin.image_path;
+      img.alt = pin.title;
+      img.loading = 'lazy';
+      img.addEventListener('error', () => {
+        media.classList.add('is-broken');
+        img.style.display = 'none';
+      });
+      media.appendChild(img);
+
+      const title = document.createElement('a');
+      title.href = `/pin.html?id=${pin.id}`;
+      title.className = 'user-row-link';
+      title.style.display = 'block';
+      title.style.marginBottom = '6px';
+      title.textContent = pin.title;
+
+      const meta = document.createElement('div');
+      meta.className = 'user-row-sub';
+      meta.textContent = `♥ ${pin.likes_count} • ${pin.saves_count} saves`;
+
+      card.appendChild(media);
+      card.appendChild(title);
+      card.appendChild(meta);
+
+      if (isSelf) {
+        const actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.gap = '6px';
+        actions.style.marginTop = '10px';
+
+        const editBtn = document.createElement('button');
+        editBtn.className = 'btn-pill btn-pill--glass';
+        editBtn.style.padding = '6px 12px';
+        editBtn.style.fontSize = '0.8rem';
+        editBtn.textContent = 'Edit';
+        editBtn.addEventListener('click', () => {
+          profileEditPinId.value = pin.id;
+          profileEditTitle.value = pin.title || '';
+          profileEditDescription.value = pin.description || '';
+          profileEditTags.value = pin.tags || '';
+          profileEditImage.value = '';
+          profileEditPinForm.style.display = 'block';
+          profileEditPinForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-pill btn-pill--glass';
+        delBtn.style.padding = '6px 12px';
+        delBtn.style.fontSize = '0.8rem';
+        delBtn.style.color = '#E60023';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`Delete "${pin.title}"?`)) return;
+          const r = await fetch(`/api/pins/${pin.id}`, {
+            method: 'DELETE',
+            credentials: 'same-origin'
+          });
+          if (r.ok) {
+            await loadProfile();
+          }
+        });
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+        card.appendChild(actions);
+      }
+
+      profilePinsContainer.appendChild(card);
+    });
+  }
+
+  if (profileCancelEditBtn) {
+    profileCancelEditBtn.addEventListener('click', () => {
+      profileEditPinForm.style.display = 'none';
+    });
+  }
+
+  if (profileEditPinForm) {
+    profileEditPinForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pid = profileEditPinId.value;
+      if (!pid) return;
+
+      const formData = new FormData();
+      formData.append('title', profileEditTitle.value.trim());
+      formData.append('description', profileEditDescription.value.trim());
+      formData.append('tags', profileEditTags.value.trim());
+      if (profileEditImage.files[0]) {
+        formData.append('image', profileEditImage.files[0]);
+      }
+
+      profileSaveEditBtn.disabled = true;
+      profileSaveEditBtn.textContent = 'Saving...';
+
+      try {
+        const res = await fetch(`/api/pins/${encodeURIComponent(pid)}`, {
+          method: 'PATCH',
+          credentials: 'same-origin',
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'Could not update pin.');
+          return;
+        }
+        profileEditPinForm.style.display = 'none';
+        await loadProfile();
+      } finally {
+        profileSaveEditBtn.disabled = false;
+        profileSaveEditBtn.textContent = 'Save Changes';
+      }
+    });
   }
 
   async function loadBoards(userId) {

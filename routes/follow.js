@@ -222,10 +222,14 @@ router.get('/profile/:userId?', requireAuth, async (req, res) => {
     const mutualIds =
       targetId !== req.user.id ? followGraph.getMutualFollowers(req.user.id, targetId) : [];
 
-    const [followers, following, mutualFollowers] = await Promise.all([
+    const [followers, following, mutualFollowers, pinsResult] = await Promise.all([
       fetchUsersByIds(followerIds),
       fetchUsersByIds(followingIds),
-      fetchUsersByIds(mutualIds)
+      fetchUsersByIds(mutualIds),
+      pool.query(
+        'SELECT id, user_id, title, description, image_path, tags, likes_count, saves_count, created_at FROM pins WHERE user_id = $1 ORDER BY created_at DESC',
+        [targetId]
+      )
     ]);
 
     return res.status(200).json({
@@ -234,7 +238,8 @@ router.get('/profile/:userId?', requireAuth, async (req, res) => {
       isFollowing: followGraph.isFollowing(req.user.id, targetId),
       followers,
       following,
-      mutualFollowers
+      mutualFollowers,
+      pins: pinsResult.rows
     });
   } catch (err) {
     console.error('Profile error:', err);

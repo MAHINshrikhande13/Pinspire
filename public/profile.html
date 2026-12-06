@@ -190,6 +190,41 @@
           </section>
         </div>
 
+        <!-- Uploaded Pins Section -->
+        <section class="section-card glass-panel">
+          <div class="section-header">
+            <h2 class="section-title">Uploaded Pins</h2>
+            <span id="uploadedPinsCountBadge" class="section-badge">0 pins</span>
+          </div>
+
+          <form id="profileEditPinForm" style="display: none; margin-bottom: 18px; padding: 14px; border-radius: 14px; background: var(--input-bg); border: 1px solid var(--glass-border);">
+            <h3 style="font-size: 0.98rem; font-weight: 700; margin-bottom: 10px;">Edit Pin</h3>
+            <input type="hidden" id="profileEditPinId" />
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" for="profileEditTitle">Title</label>
+              <input id="profileEditTitle" class="form-input" type="text" maxlength="150" required />
+            </div>
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" for="profileEditDescription">Description</label>
+              <textarea id="profileEditDescription" class="form-input" rows="2"></textarea>
+            </div>
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" for="profileEditTags">Tags (comma separated)</label>
+              <input id="profileEditTags" class="form-input" type="text" />
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label class="form-label" for="profileEditImage">Replace Image (optional)</label>
+              <input id="profileEditImage" class="form-input" type="file" accept="image/*" />
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="submit" id="profileSaveEditBtn" class="btn-pill btn-pill--red">Save Changes</button>
+              <button type="button" id="profileCancelEditBtn" class="btn-pill btn-pill--glass">Cancel</button>
+            </div>
+          </form>
+
+          <div id="profilePinsContainer" class="boards-grid"></div>
+        </section>
+
         <!-- Boards Section (LinkedList) -->
         <section class="section-card glass-panel">
           <div class="section-header">

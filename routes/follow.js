@@ -10,10 +10,9 @@ const router = express.Router();
  */
 async function fetchUsersByIds(ids) {
   if (!ids || ids.length === 0) return [];
-  const placeholders = ids.map(() => '?').join(', ');
-  const [rows] = await pool.query(
-    `SELECT id, username, avatar, bio FROM users WHERE id IN (${placeholders})`,
-    ids
+  const { rows } = await pool.query(
+    'SELECT id, username, avatar, bio FROM users WHERE id = ANY($1::int[])',
+    [ids]
   );
   return rows;
 }
@@ -35,7 +34,7 @@ router.post('/:targetUserId', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'You cannot follow yourself.' });
     }
 
-    const [targetRows] = await pool.query('SELECT id FROM users WHERE id = ?', [targetId]);
+    const { rows: targetRows } = await pool.query('SELECT id FROM users WHERE id = $1', [targetId]);
     if (targetRows.length === 0) {
       return res.status(404).json({ error: 'Target user not found.' });
     }
@@ -46,11 +45,11 @@ router.post('/:targetUserId', requireAuth, async (req, res) => {
 
     try {
       await pool.query(
-        'INSERT INTO follows (follower_id, following_id) VALUES (?, ?)',
+        'INSERT INTO follows (follower_id, following_id) VALUES ($1, $2)',
         [followerId, targetId]
       );
     } catch (dbErr) {
-      if (dbErr.code === 'ER_DUP_ENTRY') {
+      if (dbErr.code === '23505') {
         return res.status(409).json({ error: 'You are already following this user.' });
       }
       throw dbErr;
@@ -81,12 +80,12 @@ router.delete('/:targetUserId', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Invalid target user ID.' });
     }
 
-    const [result] = await pool.query(
-      'DELETE FROM follows WHERE follower_id = ? AND following_id = ?',
+    const result = await pool.query(
+      'DELETE FROM follows WHERE follower_id = $1 AND following_id = $2',
       [followerId, targetId]
     );
 
-    if (result.affectedRows === 0) {
+    if (result.rowCount === 0) {
       return res.status(404).json({ error: 'You are not following this user.' });
     }
 
@@ -108,7 +107,7 @@ router.delete('/:targetUserId', requireAuth, async (req, res) => {
  */
 router.get('/users', requireAuth, async (req, res) => {
   try {
-    const [rows] = await pool.query(
+    const { rows } = await pool.query(
       'SELECT id, username, avatar, bio, created_at FROM users ORDER BY created_at DESC'
     );
 
@@ -204,8 +203,8 @@ router.get('/profile/:userId?', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Invalid user ID.' });
     }
 
-    const [rows] = await pool.query(
-      'SELECT id, username, email, avatar, bio, created_at FROM users WHERE id = ?',
+    const { rows } = await pool.query(
+      'SELECT id, username, email, avatar, bio, created_at FROM users WHERE id = $1',
       [targetId]
     );
 

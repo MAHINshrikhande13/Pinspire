@@ -61,9 +61,9 @@ router.get('/', requireAuth, async (req, res) => {
     const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
     const offset = (page - 1) * limit;
 
-    const [rows] = await pool.query(
+    const { rows } = await pool.query(
       `SELECT p.*, u.username, u.avatar AS user_avatar,
-              EXISTS(SELECT 1 FROM likes l WHERE l.pin_id = p.id AND l.user_id = ?) AS is_liked
+              EXISTS(SELECT 1 FROM likes l WHERE l.pin_id = p.id AND l.user_id = $1) AS is_liked
        FROM pins p
        JOIN users u ON p.user_id = u.id`,
       [req.user.id]

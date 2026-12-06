@@ -147,7 +147,7 @@ function runBenchmarks(pinItems, sampleBoardList, samplePrefix, sampleUserId) {
 router.get('/overview', requireAuth, async (req, res) => {
   try {
     // 1. Heap data from real pins
-    const [pinRows] = await pool.query('SELECT id, user_id, title, likes_count, saves_count, created_at FROM pins');
+    const { rows: pinRows } = await pool.query('SELECT id, user_id, title, likes_count, saves_count, created_at FROM pins');
     const nowMs = Date.now();
     const heap = new MaxHeap((item) => item.score);
     const pinItems = pinRows.map((p) => {
@@ -158,7 +158,7 @@ router.get('/overview', requireAuth, async (req, res) => {
     });
 
     // 2. Boards & LinkedLists
-    const [boardRows] = await pool.query(
+    const { rows: boardRows } = await pool.query(
       `SELECT b.id, b.name, u.username
        FROM boards b
        JOIN users u ON b.user_id = u.id
@@ -175,8 +175,8 @@ router.get('/overview', requireAuth, async (req, res) => {
     });
 
     // 3. Graph users & edges
-    const [userRows] = await pool.query('SELECT id, username FROM users ORDER BY id ASC');
-    const [followRows] = await pool.query('SELECT follower_id, following_id FROM follows');
+    const { rows: userRows } = await pool.query('SELECT id, username FROM users ORDER BY id ASC');
+    const { rows: followRows } = await pool.query('SELECT follower_id, following_id FROM follows');
 
     // 4. Trie snapshot
     const trieSnapshot = serializeTrie(searchTrie.root);

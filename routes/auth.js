@@ -63,8 +63,8 @@ router.post('/signup', async (req, res) => {
     }
 
     // Prevent duplicate username or email
-    const [existing] = await pool.query(
-      'SELECT id, username, email FROM users WHERE username = ? OR email = ?',
+    const { rows: existing } = await pool.query(
+      'SELECT id, username, email FROM users WHERE username = $1 OR email = $2',
       [username, email]
     );
 
@@ -75,14 +75,9 @@ router.post('/signup', async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
 
-    const [result] = await pool.query(
-      'INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)',
+    const { rows: createdUsers } = await pool.query(
+      'INSERT INTO users (username, email, password_hash) VALUES ($1, $2, $3) RETURNING id, username, email, avatar, bio, created_at',
       [username, email, passwordHash]
-    );
-
-    const [createdUsers] = await pool.query(
-      'SELECT id, username, email, avatar, bio, created_at FROM users WHERE id = ?',
-      [result.insertId]
     );
 
     const user = createdUsers[0];
@@ -113,8 +108,8 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ error: 'Email/username and password are required.' });
     }
 
-    const [rows] = await pool.query(
-      'SELECT id, username, email, password_hash, avatar, bio, created_at FROM users WHERE email = ? OR username = ?',
+    const { rows } = await pool.query(
+      'SELECT id, username, email, password_hash, avatar, bio, created_at FROM users WHERE email = $1 OR username = $2',
       [identifier.toLowerCase(), identifier]
     );
 
@@ -179,7 +174,7 @@ router.get('/me', requireAuth, (req, res) => {
 router.patch('/profile', requireAuth, async (req, res) => {
   try {
     const bio = typeof req.body.bio === 'string' ? req.body.bio.trim().slice(0, 500) : '';
-    await pool.query('UPDATE users SET bio = ? WHERE id = ?', [bio || null, req.user.id]);
+    await pool.query('UPDATE users SET bio = $1 WHERE id = $2', [bio || null, req.user.id]);
     return res.status(200).json({ message: 'Profile updated successfully.', bio: bio || null });
   } catch (err) {
     console.error('Update profile error:', err);
@@ -193,22 +188,22 @@ router.patch('/profile', requireAuth, async (req, res) => {
  */
 router.get('/notifications', requireAuth, async (req, res) => {
   try {
-    const [followNotifs] = await pool.query(
+    const { rows: followNotifs } = await pool.query(
       `SELECT f.follower_id AS actor_id, u.username AS actor_username, f.created_at, 'follow' AS type
        FROM follows f
        JOIN users u ON f.follower_id = u.id
-       WHERE f.following_id = ?
+       WHERE f.following_id = $1
        ORDER BY f.created_at DESC
        LIMIT 20`,
       [req.user.id]
     );
 
-    const [likeNotifs] = await pool.query(
+    const { rows: likeNotifs } = await pool.query(
       `SELECT l.user_id AS actor_id, u.username AS actor_username, p.id AS pin_id, p.title AS pin_title, 'like' AS type
        FROM likes l
        JOIN users u ON l.user_id = u.id
        JOIN pins p ON l.pin_id = p.id
-       WHERE p.user_id = ? AND l.user_id <> ?
+       WHERE p.user_id = $1 AND l.user_id <> $2
        LIMIT 20`,
       [req.user.id, req.user.id]
     );

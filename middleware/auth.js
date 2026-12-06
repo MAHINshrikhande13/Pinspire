@@ -19,8 +19,8 @@ async function requireAuth(req, res, next) {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    const [rows] = await pool.query(
-      'SELECT id, username, email, avatar, bio, created_at FROM users WHERE id = ?',
+    const { rows } = await pool.query(
+      'SELECT id, username, email, avatar, bio, created_at FROM users WHERE id = $1',
       [decoded.userId]
     );
 

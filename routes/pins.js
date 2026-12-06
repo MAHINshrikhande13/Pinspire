@@ -62,17 +62,17 @@ router.post('/', requireAuth, (req, res) => {
 
       const imagePath = `/uploads/${req.file.filename}`;
 
-      const [result] = await pool.query(
-        'INSERT INTO pins (user_id, title, description, image_path, tags) VALUES (?, ?, ?, ?, ?)',
+      const { rows: inserted } = await pool.query(
+        'INSERT INTO pins (user_id, title, description, image_path, tags) VALUES ($1, $2, $3, $4, $5) RETURNING id',
         [req.user.id, title, description || null, imagePath, tags || null]
       );
 
-      const [rows] = await pool.query(
+      const { rows } = await pool.query(
         `SELECT p.*, u.username, u.avatar AS user_avatar
          FROM pins p
          JOIN users u ON p.user_id = u.id
-         WHERE p.id = ?`,
-        [result.insertId]
+         WHERE p.id = $1`,
+        [inserted[0].id]
       );
 
       indexPinInTrie(rows[0]);
@@ -100,12 +100,12 @@ router.get('/:id', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Invalid pin ID.' });
     }
 
-    const [rows] = await pool.query(
+    const { rows } = await pool.query(
       `SELECT p.*, u.username, u.avatar AS user_avatar,
-              EXISTS(SELECT 1 FROM likes l WHERE l.pin_id = p.id AND l.user_id = ?) AS is_liked
+              EXISTS(SELECT 1 FROM likes l WHERE l.pin_id = p.id AND l.user_id = $1) AS is_liked
        FROM pins p
        JOIN users u ON p.user_id = u.id
-       WHERE p.id = ?`,
+       WHERE p.id = $2`,
       [req.user.id, pinId]
     );
 
@@ -134,45 +134,45 @@ router.post('/:id/like', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'Invalid pin ID.' });
   }
 
-  const connection = await pool.getConnection();
+  const client = await pool.connect();
   try {
-    await connection.beginTransaction();
+    await client.query('BEGIN');
 
-    const [pinRows] = await connection.query('SELECT id, likes_count FROM pins WHERE id = ? FOR UPDATE', [pinId]);
+    const { rows: pinRows } = await client.query('SELECT id, likes_count FROM pins WHERE id = $1 FOR UPDATE', [pinId]);
     if (pinRows.length === 0) {
-      await connection.rollback();
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Pin not found.' });
     }
 
-    const [likeRows] = await connection.query(
-      'SELECT 1 FROM likes WHERE user_id = ? AND pin_id = ?',
+    const { rows: likeRows } = await client.query(
+      'SELECT 1 FROM likes WHERE user_id = $1 AND pin_id = $2',
       [req.user.id, pinId]
     );
 
     let liked;
     if (likeRows.length > 0) {
-      await connection.query('DELETE FROM likes WHERE user_id = ? AND pin_id = ?', [req.user.id, pinId]);
-      await connection.query('UPDATE pins SET likes_count = GREATEST(likes_count - 1, 0) WHERE id = ?', [pinId]);
+      await client.query('DELETE FROM likes WHERE user_id = $1 AND pin_id = $2', [req.user.id, pinId]);
+      await client.query('UPDATE pins SET likes_count = GREATEST(likes_count - 1, 0) WHERE id = $1', [pinId]);
       liked = false;
     } else {
-      await connection.query('INSERT INTO likes (user_id, pin_id) VALUES (?, ?)', [req.user.id, pinId]);
-      await connection.query('UPDATE pins SET likes_count = likes_count + 1 WHERE id = ?', [pinId]);
+      await client.query('INSERT INTO likes (user_id, pin_id) VALUES ($1, $2)', [req.user.id, pinId]);
+      await client.query('UPDATE pins SET likes_count = likes_count + 1 WHERE id = $1', [pinId]);
       liked = true;
     }
 
-    const [updated] = await connection.query('SELECT likes_count FROM pins WHERE id = ?', [pinId]);
-    await connection.commit();
+    const { rows: updated } = await client.query('SELECT likes_count FROM pins WHERE id = $1', [pinId]);
+    await client.query('COMMIT');
 
     return res.status(200).json({
       liked,
       likes_count: updated[0].likes_count
     });
   } catch (err) {
-    await connection.rollback();
+    await client.query('ROLLBACK');
     console.error('Toggle like error:', err);
     return res.status(500).json({ error: 'Unable to update like.' });
   } finally {
-    connection.release();
+    client.release();
   }
 });
 
@@ -187,7 +187,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Invalid pin ID.' });
     }
 
-    const [rows] = await pool.query('SELECT id, user_id, title, tags, image_path FROM pins WHERE id = ?', [pinId]);
+    const { rows } = await pool.query('SELECT id, user_id, title, tags, image_path FROM pins WHERE id = $1', [pinId]);
     if (rows.length === 0) {
       return res.status(404).json({ error: 'Pin not found.' });
     }
@@ -196,7 +196,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
       return res.status(403).json({ error: 'You are not authorized to delete this pin.' });
     }
 
-    await pool.query('DELETE FROM pins WHERE id = ?', [pinId]);
+    await pool.query('DELETE FROM pins WHERE id = $1', [pinId]);
     removePinFromTrie(rows[0]);
 
     const fullImagePath = path.join(__dirname, '..', 'public', rows[0].image_path);

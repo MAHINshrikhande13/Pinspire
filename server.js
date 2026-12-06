@@ -54,8 +54,8 @@ async function startServer() {
       console.log(`PINSPIRE server running at http://localhost:${PORT}`);
     });
   } catch (err) {
-    console.error('Failed to connect to MySQL:', err.message);
-    console.error('Please ensure MySQL is running, .env credentials are correct, and schema.sql has been imported.');
+    console.error('Failed to connect to PostgreSQL:', err.message);
+    console.error('Please ensure PostgreSQL is running, .env / DATABASE_URL is configured, and schema.sql has been imported.');
     process.exit(1);
   }
 }

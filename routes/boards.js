@@ -9,11 +9,11 @@ const router = express.Router();
 /**
  * Helper: persists the exact LinkedList order of a board into `board_pins.position`.
  */
-async function syncPositionsToDb(connection, boardId, list) {
+async function syncPositionsToDb(client, boardId, list) {
   const orderedPinIds = list.traverse();
   for (let pos = 0; pos < orderedPinIds.length; pos += 1) {
-    await connection.query(
-      'UPDATE board_pins SET position = ? WHERE board_id = ? AND pin_id = ?',
+    await client.query(
+      'UPDATE board_pins SET position = $1 WHERE board_id = $2 AND pin_id = $3',
       [pos, boardId, orderedPinIds[pos]]
     );
   }
@@ -33,13 +33,13 @@ router.get('/', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Invalid user ID.' });
     }
 
-    const [boards] = await pool.query(
+    const { rows: boards } = await pool.query(
       `SELECT b.id, b.user_id, b.name, b.created_at,
-              COUNT(bp.id) AS pin_count
+              COUNT(bp.id)::int AS pin_count
        FROM boards b
        LEFT JOIN board_pins bp ON bp.board_id = b.id
-       WHERE b.user_id = ?
-       GROUP BY b.id
+       WHERE b.user_id = $1
+       GROUP BY b.id, b.user_id, b.name, b.created_at
        ORDER BY b.created_at DESC`,
       [targetUserId]
     );
@@ -63,26 +63,21 @@ router.post('/', requireAuth, async (req, res) => {
     }
 
     try {
-      const [result] = await pool.query(
-        'INSERT INTO boards (user_id, name) VALUES (?, ?)',
+      const { rows } = await pool.query(
+        'INSERT INTO boards (user_id, name) VALUES ($1, $2) RETURNING id, user_id, name, created_at',
         [req.user.id, name]
       );
 
-      boardLists.set(result.insertId, new LinkedList());
-
-      const [rows] = await pool.query(
-        'SELECT id, user_id, name, created_at FROM boards WHERE id = ?',
-        [result.insertId]
-      );
-
-      indexBoardInTrie(rows[0]);
+      const board = rows[0];
+      boardLists.set(board.id, new LinkedList());
+      indexBoardInTrie(board);
 
       return res.status(201).json({
         message: 'Board created successfully.',
-        board: { ...rows[0], pin_count: 0 }
+        board: { ...board, pin_count: 0 }
       });
     } catch (dbErr) {
-      if (dbErr.code === 'ER_DUP_ENTRY') {
+      if (dbErr.code === '23505') {
         return res.status(409).json({ error: 'You already have a board with this name.' });
       }
       throw dbErr;
@@ -104,11 +99,11 @@ router.get('/:id', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Invalid board ID.' });
     }
 
-    const [boardRows] = await pool.query(
+    const { rows: boardRows } = await pool.query(
       `SELECT b.id, b.user_id, b.name, b.created_at, u.username
        FROM boards b
        JOIN users u ON b.user_id = u.id
-       WHERE b.id = ?`,
+       WHERE b.id = $1`,
       [boardId]
     );
 
@@ -122,13 +117,12 @@ router.get('/:id', requireAuth, async (req, res) => {
 
     let pins = [];
     if (orderedPinIds.length > 0) {
-      const placeholders = orderedPinIds.map(() => '?').join(', ');
-      const [pinRows] = await pool.query(
+      const { rows: pinRows } = await pool.query(
         `SELECT p.*, u.username
          FROM pins p
          JOIN users u ON p.user_id = u.id
-         WHERE p.id IN (${placeholders})`,
-        orderedPinIds
+         WHERE p.id = ANY($1::int[])`,
+        [orderedPinIds]
       );
       const pinMap = new Map(pinRows.map((p) => [p.id, p]));
       pins = orderedPinIds
@@ -154,7 +148,7 @@ router.get('/:id', requireAuth, async (req, res) => {
 
 /**
  * POST /api/boards/:id/pins
- * Saves a pin to a board (appends to the board's LinkedList & updates MySQL in a transaction).
+ * Saves a pin to a board (appends to the board's LinkedList & updates PostgreSQL in a transaction).
  */
 router.post('/:id/pins', requireAuth, async (req, res) => {
   const boardId = Number.parseInt(req.params.id, 10);
@@ -164,42 +158,41 @@ router.post('/:id/pins', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'Valid board ID and pin ID are required.' });
   }
 
-  const connection = await pool.getConnection();
+  const client = await pool.connect();
   try {
-    await connection.beginTransaction();
+    await client.query('BEGIN');
 
-    const [boardRows] = await connection.query('SELECT id, user_id FROM boards WHERE id = ?', [boardId]);
+    const { rows: boardRows } = await client.query('SELECT id, user_id FROM boards WHERE id = $1', [boardId]);
     if (boardRows.length === 0) {
-      await connection.rollback();
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Board not found.' });
     }
     if (boardRows[0].user_id !== req.user.id) {
-      await connection.rollback();
+      await client.query('ROLLBACK');
       return res.status(403).json({ error: 'You are not authorized to modify this board.' });
     }
 
-    const [pinRows] = await connection.query('SELECT id FROM pins WHERE id = ?', [pinId]);
+    const { rows: pinRows } = await client.query('SELECT id FROM pins WHERE id = $1', [pinId]);
     if (pinRows.length === 0) {
-      await connection.rollback();
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Pin not found.' });
     }
 
     const list = getOrCreateBoardList(boardId);
     if (list.search(pinId) !== -1) {
-      await connection.rollback();
+      await client.query('ROLLBACK');
       return res.status(409).json({ error: 'Pin is already saved in this board.' });
     }
 
     const position = list.size();
-    await connection.query(
-      'INSERT INTO board_pins (board_id, pin_id, position) VALUES (?, ?, ?)',
+    await client.query(
+      'INSERT INTO board_pins (board_id, pin_id, position) VALUES ($1, $2, $3)',
       [boardId, pinId, position]
     );
-    await connection.query('UPDATE pins SET saves_count = saves_count + 1 WHERE id = ?', [pinId]);
+    await client.query('UPDATE pins SET saves_count = saves_count + 1 WHERE id = $1', [pinId]);
 
-    await connection.commit();
+    await client.query('COMMIT');
 
-    // Sync in-memory LinkedList only after DB commit succeeds
     list.insertAtTail(pinId);
 
     return res.status(201).json({
@@ -208,20 +201,20 @@ router.post('/:id/pins', requireAuth, async (req, res) => {
       linkedListOrder: list.traverse()
     });
   } catch (err) {
-    await connection.rollback();
-    if (err.code === 'ER_DUP_ENTRY') {
+    await client.query('ROLLBACK');
+    if (err.code === '23505') {
       return res.status(409).json({ error: 'Pin is already saved in this board.' });
     }
     console.error('Save pin to board error:', err);
     return res.status(500).json({ error: 'Unable to save pin to board.' });
   } finally {
-    connection.release();
+    client.release();
   }
 });
 
 /**
  * DELETE /api/boards/:id/pins/:pinId
- * Removes a saved pin from a board (unlinks from LinkedList and updates MySQL positions).
+ * Removes a saved pin from a board (unlinks from LinkedList and updates PostgreSQL positions).
  */
 router.delete('/:id/pins/:pinId', requireAuth, async (req, res) => {
   const boardId = Number.parseInt(req.params.id, 10);
@@ -231,43 +224,42 @@ router.delete('/:id/pins/:pinId', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'Valid board ID and pin ID are required.' });
   }
 
-  const connection = await pool.getConnection();
+  const client = await pool.connect();
   try {
-    await connection.beginTransaction();
+    await client.query('BEGIN');
 
-    const [boardRows] = await connection.query('SELECT id, user_id FROM boards WHERE id = ?', [boardId]);
+    const { rows: boardRows } = await client.query('SELECT id, user_id FROM boards WHERE id = $1', [boardId]);
     if (boardRows.length === 0) {
-      await connection.rollback();
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Board not found.' });
     }
     if (boardRows[0].user_id !== req.user.id) {
-      await connection.rollback();
+      await client.query('ROLLBACK');
       return res.status(403).json({ error: 'You are not authorized to modify this board.' });
     }
 
-    const [delResult] = await connection.query(
-      'DELETE FROM board_pins WHERE board_id = ? AND pin_id = ?',
+    const delResult = await client.query(
+      'DELETE FROM board_pins WHERE board_id = $1 AND pin_id = $2',
       [boardId, pinId]
     );
-    if (delResult.affectedRows === 0) {
-      await connection.rollback();
+    if (delResult.rowCount === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Pin is not in this board.' });
     }
 
-    await connection.query(
-      'UPDATE pins SET saves_count = GREATEST(saves_count - 1, 0) WHERE id = ?',
+    await client.query(
+      'UPDATE pins SET saves_count = GREATEST(saves_count - 1, 0) WHERE id = $1',
       [pinId]
     );
 
     const list = getOrCreateBoardList(boardId);
-    const snapshot = list.traverse(); // keep backup in case DB fails
+    const snapshot = list.traverse();
     list.deleteByPinId(pinId);
 
     try {
-      await syncPositionsToDb(connection, boardId, list);
-      await connection.commit();
+      await syncPositionsToDb(client, boardId, list);
+      await client.query('COMMIT');
     } catch (syncErr) {
-      // Restore LinkedList state if DB update fails
       const restored = new LinkedList();
       snapshot.forEach((id) => restored.insertAtTail(id));
       boardLists.set(boardId, restored);
@@ -279,18 +271,17 @@ router.delete('/:id/pins/:pinId', requireAuth, async (req, res) => {
       linkedListOrder: list.traverse()
     });
   } catch (err) {
-    await connection.rollback();
+    await client.query('ROLLBACK');
     console.error('Remove pin from board error:', err);
     return res.status(500).json({ error: 'Unable to remove pin from board.' });
   } finally {
-    connection.release();
+    client.release();
   }
 });
 
 /**
  * PATCH /api/boards/:id/pins/reorder
  * Reorders a pin inside a board by changing LinkedList pointers and persisting positions.
- * Body: { pinId, direction: 'up' | 'down' }
  */
 router.patch('/:id/pins/reorder', requireAuth, async (req, res) => {
   const boardId = Number.parseInt(req.params.id, 10);
@@ -307,30 +298,30 @@ router.patch('/:id/pins/reorder', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'Valid boardId, pinId, and direction (up/down) are required.' });
   }
 
-  const connection = await pool.getConnection();
+  const client = await pool.connect();
   try {
-    await connection.beginTransaction();
+    await client.query('BEGIN');
 
-    const [boardRows] = await connection.query('SELECT id, user_id FROM boards WHERE id = ?', [boardId]);
+    const { rows: boardRows } = await client.query('SELECT id, user_id FROM boards WHERE id = $1', [boardId]);
     if (boardRows.length === 0) {
-      await connection.rollback();
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Board not found.' });
     }
     if (boardRows[0].user_id !== req.user.id) {
-      await connection.rollback();
+      await client.query('ROLLBACK');
       return res.status(403).json({ error: 'You are not authorized to reorder this board.' });
     }
 
     const list = getOrCreateBoardList(boardId);
     const currentPos = list.search(pinId);
     if (currentPos === -1) {
-      await connection.rollback();
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Pin not found in this board.' });
     }
 
     const targetPos = direction === 'up' ? currentPos - 1 : currentPos + 1;
     if (targetPos < 0 || targetPos >= list.size()) {
-      await connection.rollback();
+      await client.query('ROLLBACK');
       return res.status(200).json({
         message: 'Pin is already at the boundary.',
         linkedListOrder: list.traverse()
@@ -341,8 +332,8 @@ router.patch('/:id/pins/reorder', requireAuth, async (req, res) => {
     list.moveToPosition(pinId, targetPos);
 
     try {
-      await syncPositionsToDb(connection, boardId, list);
-      await connection.commit();
+      await syncPositionsToDb(client, boardId, list);
+      await client.query('COMMIT');
     } catch (syncErr) {
       const restored = new LinkedList();
       snapshot.forEach((id) => restored.insertAtTail(id));
@@ -355,11 +346,11 @@ router.patch('/:id/pins/reorder', requireAuth, async (req, res) => {
       linkedListOrder: list.traverse()
     });
   } catch (err) {
-    await connection.rollback();
+    await client.query('ROLLBACK');
     console.error('Reorder board error:', err);
     return res.status(500).json({ error: 'Unable to reorder board pins.' });
   } finally {
-    connection.release();
+    client.release();
   }
 });
 

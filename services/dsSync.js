@@ -13,8 +13,8 @@ const searchTrie = new Trie();
  * Called once at server startup.
  */
 async function rebuildGraph() {
-  const [users] = await pool.query('SELECT id FROM users');
-  const [follows] = await pool.query('SELECT follower_id, following_id FROM follows');
+  const { rows: users } = await pool.query('SELECT id FROM users');
+  const { rows: follows } = await pool.query('SELECT follower_id, following_id FROM follows');
 
   followGraph.adjacencyList.clear();
   followGraph.reverseAdjacencyList.clear();
@@ -37,8 +37,8 @@ async function rebuildGraph() {
  * ordered by `position ASC`. Called once at server startup.
  */
 async function rebuildBoardLists() {
-  const [boards] = await pool.query('SELECT id FROM boards');
-  const [boardPins] = await pool.query(
+  const { rows: boards } = await pool.query('SELECT id FROM boards');
+  const { rows: boardPins } = await pool.query(
     'SELECT board_id, pin_id, position FROM board_pins ORDER BY board_id ASC, position ASC'
   );
 
@@ -140,9 +140,9 @@ function removePinFromTrie(pin) {
  * Called once at server startup.
  */
 async function rebuildTrie() {
-  const [users] = await pool.query('SELECT id, username FROM users');
-  const [boards] = await pool.query('SELECT id, name FROM boards');
-  const [pins] = await pool.query('SELECT id, title, tags FROM pins');
+  const { rows: users } = await pool.query('SELECT id, username FROM users');
+  const { rows: boards } = await pool.query('SELECT id, name FROM boards');
+  const { rows: pins } = await pool.query('SELECT id, title, tags FROM pins');
 
   searchTrie.root = new (require('../ds/Trie').TrieNode)();
 

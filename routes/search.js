@@ -44,23 +44,23 @@ router.get('/', requireAuth, async (req, res) => {
 
     const likePattern = `%${query}%`;
 
-    const [pins] = await pool.query(
+    const { rows: pins } = await pool.query(
       `SELECT p.*, u.username, u.avatar AS user_avatar
        FROM pins p
        JOIN users u ON p.user_id = u.id
-       WHERE p.title LIKE ? OR p.description LIKE ? OR p.tags LIKE ?
+       WHERE p.title ILIKE $1 OR p.description ILIKE $1 OR p.tags ILIKE $1
        ORDER BY p.created_at DESC
        LIMIT 40`,
-      [likePattern, likePattern, likePattern]
+      [likePattern]
     );
 
-    const [users] = await pool.query(
+    const { rows: users } = await pool.query(
       `SELECT id, username, avatar, bio
        FROM users
-       WHERE username LIKE ? OR bio LIKE ?
+       WHERE username ILIKE $1 OR bio ILIKE $1
        ORDER BY username ASC
        LIMIT 20`,
-      [likePattern, likePattern]
+      [likePattern]
     );
 
     return res.status(200).json({ query, pins, users });

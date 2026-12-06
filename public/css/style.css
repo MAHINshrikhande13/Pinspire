@@ -1673,4 +1673,129 @@ body {
   .dslab-promo-card {
     display: none;
   }
+
+  body {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app-layout {
+    padding: 8px;
+    padding-bottom: 80px;
+    gap: 12px;
+  }
+
+  .topbar {
+    top: 8px;
+    padding: 8px 10px;
+    gap: 8px;
+    border-radius: 18px;
+  }
+
+  .search-input {
+    padding: 9px 12px 9px 34px;
+    font-size: 0.84rem;
+  }
+
+  .search-icon {
+    left: 11px;
+    width: 15px;
+    height: 15px;
+  }
+
+  #headerUsername,
+  .avatar-trigger svg {
+    display: none;
+  }
+
+  .avatar-trigger {
+    padding: 2px;
+  }
+
+  .theme-pill-btn {
+    width: 28px;
+    height: 26px;
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .sidebar {
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    padding: 6px 8px;
+    border-radius: 20px;
+    gap: 4px;
+    overflow-x: auto;
+  }
+
+  .sidebar-nav {
+    gap: 2px;
+  }
+
+  .nav-item {
+    padding: 7px 6px;
+    min-width: 38px;
+  }
+
+  .nav-item svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .dslab-pill {
+    padding: 7px 10px;
+    flex-shrink: 0;
+  }
+
+  .feed-toolbar {
+    padding: 10px 14px;
+    border-radius: 18px;
+  }
+
+  .masonry-grid {
+    column-count: 2 !important;
+    column-gap: 10px;
+  }
+
+  .pin-card {
+    margin-bottom: 10px;
+  }
+
+  .pin-like-float {
+    top: 8px;
+    left: 8px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+  }
+
+  .pin-bottom-gradient {
+    padding: 20px 10px 8px;
+  }
+
+  .pin-bottom-title {
+    font-size: 0.82rem;
+  }
+
+  .pin-bottom-creator {
+    font-size: 0.72rem;
+  }
+
+  .section-card,
+  .pin-detail-card {
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .auth-card {
+    padding: 28px 20px;
+  }
+
+  .dslab-controls > *,
+  .save-box > * {
+    max-width: 100% !important;
+  }
 }

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up — Pinspire</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/glass.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Animated Gradient & Floating Blurred Orbs -->
+  <div class="bg-canvas" aria-hidden="true">
+    <div class="bg-blob bg-blob-1"></div>
+    <div class="bg-blob bg-blob-2"></div>
+    <div class="bg-blob bg-blob-3"></div>
+    <div class="bg-blob bg-blob-4"></div>
+  </div>
+
+  <div class="auth-top-controls">
+    <a href="/index.html" class="glass-btn">Home</a>
+    <button type="button" id="theme-toggle" class="icon-circle-btn" aria-label="Toggle theme"></button>
+  </div>
+
+  <main class="auth-page">
+    <section class="auth-card glass-card">
+      <div class="auth-brand">
+        <a href="/index.html" class="brand-logo" aria-label="Pinspire Home">P</a>
+        <h1 class="auth-title">Join Pinspire</h1>
+        <p class="auth-subtitle">No fake users — every profile is stored in PostgreSQL</p>
+      </div>
+
+      <div id="auth-alert" class="form-alert" role="alert"></div>
+
+      <form id="signup-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="username">Username</label>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            class="glass-input"
+            placeholder="e.g. aarav_dev"
+            autocomplete="username"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            class="glass-input"
+            placeholder="you@example.com"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              class="glass-input"
+              placeholder="Minimum 6 characters"
+              autocomplete="new-password"
+              required
+            >
+            <button type="button" class="password-toggle" data-toggle-password="password">Show</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="bio">Short Bio (optional)</label>
+          <input
+            type="text"
+            id="bio"
+            name="bio"
+            class="glass-input"
+            placeholder="Design, algorithms, UI inspiration..."
+            maxlength="300"
+          >
+        </div>
+
+        <button type="submit" id="signup-submit" class="glass-btn-red auth-submit">Create Account</button>
+      </form>
+
+      <p class="auth-footer">
+        Already have an account? <a href="/login.html">Log in</a>
+      </p>
+    </section>
+  </main>
+
+  <script type="module" src="/js/app.js"></script>
+  <script type="module" src="/js/auth.js"></script>
+</body>
+</html>

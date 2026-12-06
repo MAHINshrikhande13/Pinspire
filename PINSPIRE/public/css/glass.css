@@ -1,0 +1,425 @@
+/* ==========================================================================
+   PINSPIRE — CENTRAL GLASSMORPHISM DESIGN SYSTEM (glass.css)
+   All glass tokens, animated backdrop orbs, light/dark themes, and fallbacks
+   are controlled from the CSS custom properties below.
+   ========================================================================== */
+
+:root,
+[data-theme="dark"] {
+  /* Core Glass Variables (exact spec defaults) */
+  --glass-bg: rgba(255, 255, 255, 0.15);
+  --glass-bg-elevated: rgba(28, 20, 56, 0.72);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.09);
+  --glass-blur: blur(16px) saturate(160%);
+  --glass-blur-strong: blur(22px) saturate(180%);
+  --glass-border: 1px solid rgba(255, 255, 255, 0.25);
+  --glass-border-strong: 1px solid rgba(255, 255, 255, 0.38);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  --glass-shadow-hover: 0 14px 40px rgba(0, 0, 0, 0.28);
+  --glass-inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 0 18px rgba(255, 255, 255, 0.08);
+  --glass-radius: 20px;
+  --glass-radius-pill: 9999px;
+
+  /* Solid fallback when backdrop-filter is unsupported */
+  --glass-fallback-bg: rgba(26, 22, 46, 0.92);
+  --glass-fallback-card: rgba(34, 29, 60, 0.94);
+
+  /* Typography & Contrast */
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.84);
+  --text-muted: rgba(255, 255, 255, 0.64);
+  --text-shadow-glass: 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  /* Brand & Frosted Red Accents */
+  --accent-red: #e60023;
+  --accent-red-glass: rgba(230, 0, 35, 0.78);
+  --accent-red-glass-hover: rgba(230, 0, 35, 0.92);
+  --accent-red-border: rgba(255, 160, 175, 0.45);
+  --accent-success: rgba(52, 211, 153, 0.22);
+  --accent-success-border: rgba(110, 231, 183, 0.45);
+  --accent-error: rgba(248, 113, 113, 0.22);
+  --accent-error-border: rgba(252, 165, 165, 0.5);
+
+  /* Animated Gradient Mesh + Blurred Orbs (Deep Purple, Pink, Blue) */
+  --bg-gradient: linear-gradient(135deg, #120c2c 0%, #24124d 38%, #3b134e 70%, #0f254f 100%);
+  --blob-1: radial-gradient(circle at center, rgba(236, 72, 153, 0.72) 0%, rgba(236, 72, 153, 0) 70%);
+  --blob-2: radial-gradient(circle at center, rgba(99, 102, 241, 0.75) 0%, rgba(99, 102, 241, 0) 70%);
+  --blob-3: radial-gradient(circle at center, rgba(56, 189, 248, 0.65) 0%, rgba(56, 189, 248, 0) 70%);
+  --blob-4: radial-gradient(circle at center, rgba(168, 85, 247, 0.68) 0%, rgba(168, 85, 247, 0) 70%);
+
+  /* Input specifics */
+  --input-bg: rgba(255, 255, 255, 0.12);
+  --input-bg-focus: rgba(255, 255, 255, 0.2);
+  --input-placeholder: rgba(255, 255, 255, 0.62);
+}
+
+[data-theme="light"] {
+  /* Light Glass Tokens */
+  --glass-bg: rgba(255, 255, 255, 0.38);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.76);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.26);
+  --glass-blur: blur(16px) saturate(160%);
+  --glass-blur-strong: blur(22px) saturate(180%);
+  --glass-border: 1px solid rgba(255, 255, 255, 0.6);
+  --glass-border-strong: 1px solid rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+  --glass-shadow-hover: 0 14px 40px rgba(31, 38, 135, 0.22);
+  --glass-inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 18px rgba(255, 255, 255, 0.25);
+
+  --glass-fallback-bg: rgba(250, 248, 255, 0.94);
+  --glass-fallback-card: rgba(255, 255, 255, 0.96);
+
+  /* High-contrast dark ink on light frosted glass */
+  --text-primary: #18142c;
+  --text-secondary: rgba(24, 20, 44, 0.82);
+  --text-muted: rgba(24, 20, 44, 0.62);
+  --text-shadow-glass: 0 1px 0 rgba(255, 255, 255, 0.4);
+
+  --accent-success: rgba(16, 185, 129, 0.2);
+  --accent-success-border: rgba(5, 150, 105, 0.45);
+  --accent-error: rgba(239, 68, 68, 0.18);
+  --accent-error-border: rgba(220, 38, 38, 0.45);
+
+  /* Soft colorful pastel animated gradient + vibrant orbs behind glass */
+  --bg-gradient: linear-gradient(135deg, #fce7f3 0%, #e0e7ff 45%, #dbeafe 75%, #f3e8ff 100%);
+  --blob-1: radial-gradient(circle at center, rgba(244, 114, 182, 0.7) 0%, rgba(244, 114, 182, 0) 70%);
+  --blob-2: radial-gradient(circle at center, rgba(129, 140, 248, 0.72) 0%, rgba(129, 140, 248, 0) 70%);
+  --blob-3: radial-gradient(circle at center, rgba(56, 189, 248, 0.68) 0%, rgba(56, 189, 248, 0) 70%);
+  --blob-4: radial-gradient(circle at center, rgba(192, 132, 252, 0.65) 0%, rgba(192, 132, 252, 0) 70%);
+
+  --input-bg: rgba(255, 255, 255, 0.52);
+  --input-bg-focus: rgba(255, 255, 255, 0.78);
+  --input-placeholder: rgba(24, 20, 44, 0.55);
+}
+
+/* ==========================================================================
+   ANIMATED GRADIENT & FLOATING BLURRED ORBS BACKGROUND
+   ========================================================================== */
+
+.bg-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg-gradient);
+  background-size: 200% 200%;
+  animation: gradientShift 22s ease infinite;
+}
+
+.bg-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+  opacity: 0.9;
+  will-change: transform;
+}
+
+.bg-blob-1 {
+  width: 520px;
+  height: 520px;
+  top: -120px;
+  left: -90px;
+  background: var(--blob-1);
+  animation: floatOrbOne 20s ease-in-out infinite alternate;
+}
+
+.bg-blob-2 {
+  width: 600px;
+  height: 600px;
+  bottom: -160px;
+  right: -120px;
+  background: var(--blob-2);
+  animation: floatOrbTwo 24s ease-in-out infinite alternate;
+}
+
+.bg-blob-3 {
+  width: 440px;
+  height: 440px;
+  top: 38%;
+  left: 42%;
+  background: var(--blob-3);
+  animation: floatOrbThree 28s ease-in-out infinite alternate;
+}
+
+.bg-blob-4 {
+  width: 380px;
+  height: 380px;
+  top: 12%;
+  right: 18%;
+  background: var(--blob-4);
+  animation: floatOrbOne 26s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes floatOrbOne {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(65px, 45px) scale(1.12); }
+  100% { transform: translate(-30px, 85px) scale(0.95); }
+}
+
+@keyframes floatOrbTwo {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-75px, -55px) scale(1.1); }
+  100% { transform: translate(40px, -90px) scale(0.94); }
+}
+
+@keyframes floatOrbThree {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-35%, -62%) scale(1.15); }
+  100% { transform: translate(-65%, -40%) scale(0.92); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-canvas,
+  .bg-blob {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   REUSABLE GLASS SURFACES
+   ========================================================================== */
+
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--glass-radius);
+  color: var(--text-primary);
+  text-shadow: var(--text-shadow-glass);
+  transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+}
+
+.glass-card {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-inner-glow);
+  border-radius: var(--glass-radius);
+  color: var(--text-primary);
+  text-shadow: var(--text-shadow-glass);
+  transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+}
+
+.glass-card-interactive:hover {
+  transform: translateY(-4px) scale(1.012);
+  background: var(--glass-bg-elevated);
+  border: var(--glass-border-strong);
+  box-shadow: var(--glass-shadow-hover), var(--glass-inner-glow);
+}
+
+.glass-panel {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-inner-glow);
+  border-radius: var(--glass-radius);
+  color: var(--text-primary);
+}
+
+.glass-modal {
+  background: var(--glass-bg-elevated);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  border: var(--glass-border-strong);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35), var(--glass-inner-glow);
+  border-radius: 24px;
+  color: var(--text-primary);
+}
+
+.glass-dropdown {
+  background: var(--glass-bg-elevated);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  border: var(--glass-border-strong);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28), var(--glass-inner-glow);
+  border-radius: 18px;
+  color: var(--text-primary);
+}
+
+/* Glass Buttons */
+.glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-primary);
+  text-shadow: var(--text-shadow-glass);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--glass-radius-pill);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+}
+
+.glass-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+  background: var(--glass-bg-elevated);
+  border: var(--glass-border-strong);
+  box-shadow: var(--glass-shadow-hover), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.glass-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.glass-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Frosted Red Glass Button (Pinterest Save / Primary CTA) */
+.glass-btn-red {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  background: var(--accent-red-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--accent-red-border);
+  border-radius: var(--glass-radius-pill);
+  box-shadow: 0 8px 24px rgba(230, 0, 35, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+}
+
+.glass-btn-red:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.03);
+  background: var(--accent-red-glass-hover);
+  box-shadow: 0 12px 30px rgba(230, 0, 35, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.glass-btn-red:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.glass-btn-red:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Glass Inputs */
+.glass-input {
+  width: 100%;
+  padding: 12px 16px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  background: var(--input-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: 14px;
+  outline: none;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08);
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.glass-input::placeholder {
+  color: var(--input-placeholder);
+}
+
+.glass-input:focus {
+  background: var(--input-bg-focus);
+  border: var(--glass-border-strong);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16), inset 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+/* Glass Pill / Tag */
+.glass-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--glass-bg-subtle);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--glass-radius-pill);
+  text-shadow: var(--text-shadow-glass);
+}
+
+/* Glass Toast Notification */
+.glass-toast {
+  background: var(--glass-bg-elevated);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  border: var(--glass-border-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25), var(--glass-inner-glow);
+  border-radius: 16px;
+  padding: 12px 18px;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.glass-toast.toast-success {
+  border-color: var(--accent-success-border);
+}
+
+.glass-toast.toast-error {
+  border-color: var(--accent-error-border);
+}
+
+/* Keep pin IMAGES sharp and unblurred */
+.pin-image,
+.pin-card img {
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ==========================================================================
+   SOLID-COLOR FALLBACK FOR BROWSERS WITHOUT backdrop-filter SUPPORT
+   ========================================================================== */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-panel,
+  .glass-btn,
+  .glass-pill {
+    background: var(--glass-fallback-bg);
+  }
+
+  .glass-card,
+  .glass-modal,
+  .glass-dropdown,
+  .glass-toast {
+    background: var(--glass-fallback-card);
+  }
+
+  .glass-input {
+    background: var(--glass-fallback-card);
+  }
+}

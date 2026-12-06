@@ -1143,6 +1143,7 @@ body {
   width: 22px;
   height: 22px;
   font-size: 0.68rem;
+  flex-shrink: 0;
 }
 
 /* Create Pin Page */
@@ -1613,6 +1614,16 @@ body {
   color: rgba(255, 255, 255, 0.88);
   text-decoration: none;
   font-size: 0.78rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pin-bottom-creator span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
 }
 
 .ds-mode-on .pin-ds-badge {
@@ -1763,6 +1774,11 @@ body {
 
   .pin-card {
     margin-bottom: 10px;
+  }
+
+  .pin-media img {
+    min-height: 165px;
+    object-fit: cover;
   }
 
   .pin-like-float {
